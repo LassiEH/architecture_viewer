@@ -6,33 +6,15 @@ import {
   applyEdgeChanges,
   type Node,
   type Edge,
-  type FitViewOptions,
   type OnConnect,
   type OnNodesChange,
   type OnEdgesChange,
-  type OnNodeDrag,
-  type DefaultEdgeOptions,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 
-const initialNodes = [
-  { id: 'n1', position: { x: 0, y: 0}, data: { label: 'Node 1'} },
-  { id: 'n2', position: { x: 0, y: 100}, data: { label: 'Node 2'} }
-];
+const initialNodes: Node[] = [];
 
-const initialEdges = [{ id: 'n1-n2', source: 'n1', target: 'n2'}];
-
-const fitViewOptions: FitViewOptions = {
-  padding: 0.2,
-};
- 
-const defaultEdgeOptions: DefaultEdgeOptions = {
-  animated: true,
-};
-
-const onNodeDrag: OnNodeDrag = (_, node) => {
-  console.log('drag event', node.data);
-}
+const initialEdges: Edge[] = [];
 
 function App() {
   const [nodes, setNodes] = useState<Node[]>(initialNodes);
@@ -51,12 +33,24 @@ function App() {
     [setEdges],
   );
 
+  const addNode = useCallback(() => {
+    const newNode: Node = {
+      id: `node_${Date.now()}`,
+      type: 'default',
+      data: { label: `Node ${nodes.length + 1}`},
+      position: { x: Math.random() * 250, y: Math.random() * 250}
+    };
+
+    setNodes((nodes) => nodes.concat(newNode));
+  }, [nodes, setNodes]);
+
   return (
     <div style={{ width: '100vw', height: '100vh' }}>
       <div>
         <p>Architecture viewer</p>
       </div>
-      <div>
+      <div style={{ position: 'relative', top: 10, left: 10, display: 'flex'}}>
+        <button onClick={addNode} > Add Node </button>
         <button>Save</button>
       </div>
       <ReactFlow
