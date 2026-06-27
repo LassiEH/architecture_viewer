@@ -36,6 +36,9 @@ function FlowApp() {
     [setEdges],
   );
 
+  /**
+   * Lisää kaavioon Node-elementti
+   */
   const addNode = useCallback(() => {
     const newNode: Node = {
       id: `node_${Date.now()}`,
@@ -47,6 +50,9 @@ function FlowApp() {
     setNodes((nodes) => nodes.concat(newNode));
   }, [nodes, setNodes]);
 
+  /**
+   * Tallenna kaavio selaimen paikalliseen säilöön
+   */
   const saveFlow = useCallback(async () => {
     const flowData = {
       nodes, edges, viewport: getViewport()
@@ -56,6 +62,9 @@ function FlowApp() {
     alert('Flow saved succesfully');
   }, [nodes, edges, getViewport])
 
+  /**
+   * Lataa kaavio selaimen paikallisesta säilöstä
+   */
   const loadFlow = useCallback(() => {
     const saved = localStorage.getItem('saved-flow');
     if (!saved) return;
