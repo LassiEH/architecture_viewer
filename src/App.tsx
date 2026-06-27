@@ -21,7 +21,7 @@ const initialEdges: Edge[] = [];
 function FlowApp() {
   const [nodes, setNodes] = useState<Node[]>(initialNodes);
   const [edges, setEdges] = useState<Edge[]>(initialEdges);
-  const { getViewport } = useReactFlow();
+  const { getViewport, setViewport } = useReactFlow();
  
   const onNodesChange: OnNodesChange = useCallback(
     (changes) => setNodes((nodesSnapshot) => applyNodeChanges(changes, nodesSnapshot)),
@@ -56,6 +56,20 @@ function FlowApp() {
     alert('Flow saved succesfully');
   }, [nodes, edges, getViewport])
 
+  const loadFlow = useCallback(() => {
+    const saved = localStorage.getItem('saved-flow');
+    if (!saved) return;
+
+    try {
+      const flowData = JSON.parse(saved);
+
+      if (flowData.nodes) setNodes(flowData.nodes);
+      if (flowData.edges) setEdges(flowData.edges);
+    } catch (error) {
+      console.error("parse fail:", error);
+    }
+  }, [setNodes, setEdges, setViewport]);
+
   return (
     <div style={{ width: '100vw', height: '100vh' }}>
       <div>
@@ -64,6 +78,7 @@ function FlowApp() {
       <div style={{ position: 'relative', top: 10, left: 10, display: 'flex'}}>
         <button onClick={addNode} > Add Node </button>
         <button onClick={saveFlow} > Save</button>
+        <button onClick={loadFlow} > Load</button>
       </div>
       <ReactFlow
         nodes={nodes}
