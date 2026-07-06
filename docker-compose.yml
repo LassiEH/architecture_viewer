@@ -7,7 +7,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_NAME}
     ports:
-      - "7654:7654"
+      - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
 
