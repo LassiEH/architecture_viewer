@@ -15,6 +15,8 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 
+const TEST_USER_ID = "07aa5031-71aa-4d08-8679-a9077b37889b"
+
 const initialNodes: Node[] = [];
 
 const initialEdges: Edge[] = [];
@@ -22,7 +24,42 @@ const initialEdges: Edge[] = [];
 function FlowApp() {
   const [nodes, setNodes] = useState<Node[]>(initialNodes);
   const [edges, setEdges] = useState<Edge[]>(initialEdges);
+  const [diagramName, setDiagramName] = useState("Architecture diagram")
+  const [isSaving, setIsSaving] = useState(false);
   const { getViewport, setViewport } = useReactFlow();
+
+  const { toObject } = useReactFlow();
+
+  const handleSave = async () => {
+    setIsSaving(true);
+
+    const currentFlowData = toObject();
+
+    try {
+      const response = await fetch('/api/diagrams', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: diagramName,
+          userId: TEST_USER_ID,
+          flowData: currentFlowData
+        }),
+      });
+
+      await response.json();
+
+      if (response.ok) {
+        alert('Saved');
+      } else {
+        alert('Error');
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Failed");
+    } finally {
+      setIsSaving(false);
+    }
+  };
  
   const onNodesChange: OnNodesChange = useCallback(
     (changes) => setNodes((nodesSnapshot) => applyNodeChanges(changes, nodesSnapshot)),
@@ -81,9 +118,21 @@ function FlowApp() {
   }, [setNodes, setEdges, setViewport]);
 
   return (
-    <div style={{ width: '100vw', height: '100vh' }}>
-      <div>
-        <p>Architecture viewer</p>
+    <div style={{ width: '100vw', height: '100vh', position:'relative' }}>
+      <div style={{ position: 'absolute', top: 10, left: 10, zIndex: 4, display: 'flex', gap: '10px', background: '#fff', padding: '10px', borderRadius: '8px', boxShadow: '0 2px 5px rgba(0,0,0,0.1)' }}>
+        <input 
+          type="text" 
+          value={diagramName} 
+          onChange={(e) => setDiagramName(e.target.value)} 
+          style={{ border: '1px solid #ccc', padding: '5px', borderRadius: '4px' }}
+        />
+        <button 
+          onClick={handleSave} 
+          disabled={isSaving}
+          style={{ background: '#0070f3', color: '#fff', border: 'none', padding: '5px 15px', borderRadius: '4px', cursor: 'pointer' }}
+        >
+          {isSaving ? 'Saving...' : 'Save Layout'}
+        </button>
       </div>
       <div style={{ position: 'relative', top: 10, left: 10, display: 'flex'}}>
         <button onClick={addNode} > Add Node </button>
