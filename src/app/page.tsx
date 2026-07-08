@@ -11,7 +11,9 @@ import {
   type OnNodesChange,
   type OnEdgesChange,
   useReactFlow,
-  ReactFlowProvider
+  ReactFlowProvider,
+  Background,
+  Controls
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 
@@ -26,9 +28,7 @@ function FlowApp() {
   const [edges, setEdges] = useState<Edge[]>(initialEdges);
   const [diagramName, setDiagramName] = useState("Architecture diagram")
   const [isSaving, setIsSaving] = useState(false);
-  const { getViewport, setViewport } = useReactFlow();
-
-  const { toObject } = useReactFlow();
+  const { getViewport, setViewport, toObject } = useReactFlow();
 
   const handleSave = async () => {
     setIsSaving(true);
@@ -45,8 +45,6 @@ function FlowApp() {
           flowData: currentFlowData
         }),
       });
-
-      await response.json();
 
       if (response.ok) {
         alert('Saved');
@@ -77,11 +75,11 @@ function FlowApp() {
   /**
    * Lisää kaavioon Node-elementti
    */
-  const addNode = useCallback(() => {
+  const addNode = useCallback((type: 'default' | 'input' | 'output', label: string) => {
     const newNode: Node = {
       id: `node_${Date.now()}`,
-      type: 'default',
-      data: { label: `Node ${nodes.length + 1}`},
+      type: type,
+      data: { label: `${label} ${nodes.length + 1}`},
       position: { x: Math.random() * 250, y: Math.random() * 250}
     };
 
@@ -146,7 +144,20 @@ function FlowApp() {
         </button>
       </div>
 
-      <div style={{ width: '100%', height: '100%' }}>
+      <div style={{
+        position: 'absolute', top: 85, left: 15, zIndex: 10,
+        background: '#ffffff', width: '200px', padding: '14px',
+        borderRadius: '8px', border: '1px solid #aea310'
+      }}>
+        <h4 style={{ margin: '0 0 1px 0', color: '#333', fontSize: '14px', letterSpacing: '0,5px'}}>Editor</h4>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px'}}>
+          <button onClick={() => addNode('input', 'Frontend Entry')} style={{ padding: '8px', cursor: 'pointer', borderRadius: '4px', border: '1px solid #28a745', background: '#e8f5e9', color: '#1b5e20', fontWeight: '500' }}>
+            Add frontend node
+          </button>
+        </div>
+      </div>
+
+      <div style={{ width: '100%', height: '100%', border: '2px solid #58f2' }}>
         <ReactFlow
           nodes={nodes}
           edges={edges}
@@ -154,7 +165,10 @@ function FlowApp() {
           onEdgesChange={onEdgesChange}
           onConnect={onConnect}
           fitView
-        />
+        >
+          <Background color="#cc9f" gap={10} size={1}/>
+          <Controls />
+        </ReactFlow>
       </div>
     </div>
   );
