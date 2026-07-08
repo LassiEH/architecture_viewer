@@ -119,7 +119,7 @@ function FlowApp() {
 
   return (
     <div style={{ width: '100vw', height: '100vh', position:'relative' }}>
-      <div style={{ position: 'absolute', top: 10, left: 10, zIndex: 4, display: 'flex', gap: '10px', background: '#fff', padding: '10px', borderRadius: '8px', boxShadow: '0 2px 5px rgba(0,0,0,0.1)' }}>
+      <div style={{ position: 'absolute', top: 10, left: 10, zIndex: 10, display: 'flex', flexDirection: 'column', gap: '10px', background: '#fff', padding: '12px', borderRadius: '8px', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}>
         <input 
           type="text" 
           value={diagramName} 
@@ -134,19 +134,28 @@ function FlowApp() {
           {isSaving ? 'Saving...' : 'Save Layout'}
         </button>
       </div>
-      <div style={{ position: 'relative', top: 10, left: 10, display: 'flex'}}>
-        <button onClick={addNode} > Add Node </button>
-        <button onClick={saveFlow} > Save</button>
-        <button onClick={loadFlow} > Load</button>
+      
+      <div style={{ display: 'flex', gap: '8px' }}>
+        <button onClick={addNode} style={{ flex: 1, padding: '6px'}}> 
+          Add Node </button>
+        <button onClick={saveFlow} style={{ padding: '6px'}}>
+          Save
+        </button>
+        <button onClick={loadFlow} style={{ padding: '6px'}}>
+          Load
+        </button>
       </div>
-      <ReactFlow
-        nodes={nodes}
-        edges={edges}
-        onNodesChange={onNodesChange}
-        onEdgesChange={onEdgesChange}
-        onConnect={onConnect}
-        fitView
-      />
+
+      <div style={{ width: '100%', height: '100%' }}>
+        <ReactFlow
+          nodes={nodes}
+          edges={edges}
+          onNodesChange={onNodesChange}
+          onEdgesChange={onEdgesChange}
+          onConnect={onConnect}
+          fitView
+        />
+      </div>
     </div>
   );
 }
