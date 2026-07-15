@@ -28,7 +28,9 @@ function FlowApp() {
   const [edges, setEdges] = useState<Edge[]>(initialEdges);
   const [diagramName, setDiagramName] = useState("Architecture diagram")
   const [isSaving, setIsSaving] = useState(false);
-  const { getViewport, setViewport, toObject } = useReactFlow();
+  const { getViewport, setViewport, toObject, screenToFlowPosition } = useReactFlow();
+  const [selectedType, setSelectedType] = useState<'default' | 'input' | 'output'>('default');
+  const [isAddModeActive, setIsAddModeActive] = useState(false);
 
   const handleSave = async () => {
     setIsSaving(true);
@@ -71,6 +73,39 @@ function FlowApp() {
     (params) => setEdges((edgesSnapshot) => addEdge(params, edgesSnapshot)),
     [setEdges],
   );
+
+  const handlePaneClick = useCallback((event: React.MouseEvent) => {
+    if (!isAddModeActive) return;
+
+    const projectedPosition = screenToFlowPosition({
+      x: event.clientX,
+      y: event.clientY,
+    });
+
+    const labelMapping = {
+      default: 'Logic node',
+      input: 'Frontend Entry',
+      output: 'Database Store'
+    };
+
+    const newNode: Node = {
+      id: `node_${Date.now()}`,
+      type: selectedType,
+      data: { label: `${labelMapping[selectedType]} ${nodes.length + 1}` },
+      position: projectedPosition,
+      style: {
+        background: selectedType === 'input' ? '#e8f5e9' : selectedType === 'output' ? '#ffebee' : '#ffffff',
+        border: `1px solid ${selectedType === 'input' ? '#28a745' : selectedType === 'output' ? '#dc3545' : '#0070f3'}`,
+        borderRadius: '6px',
+        padding: '10px',
+        color: '#333'
+      }
+    };
+
+    setNodes((nodes) => nodes.concat(newNode));
+
+    setIsAddModeActive(false);
+  }, [isAddModeActive, selectedType, nodes.length, screenToFlowPosition]);
 
   /**
    * Lisää kaavioon Node-elementti
@@ -144,6 +179,7 @@ function FlowApp() {
         </button>
       </div>
 
+      /* Diagram editor tools */
       <div style={{
         position: 'absolute', top: 85, left: 15, zIndex: 10,
         background: '#ffffff', width: '200px', padding: '14px',
@@ -151,6 +187,33 @@ function FlowApp() {
       }}>
         <h4 style={{ margin: '0 0 1px 0', color: '#333', fontSize: '14px', letterSpacing: '0,5px'}}>Editor</h4>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px'}}>
+          <div>
+            <label style={{ display: 'block', color: '#666', marginBottom: '4px'}}> Choose Node </label>
+            <select
+              value={selectedType}
+              onChange={(e) => setSelectedType(e.target.value as any)}
+              style={{ width: '100%', padding: '8px', border: '1px solid #ccc', background: '#799', cursor: 'pointer'}}
+            >
+              <option value='input'>Frontend Entry</option>
+              <option value='default'>API</option>
+              <option value='output'>Database</option>
+            </select>
+          </div>
+
+          <button
+            onClick={() => setIsAddModeActive(!isAddModeActive)}
+            style={{
+              padding: '10px',
+              cursor: 'pointer',
+              borderRadius: '4px',
+              background: isAddModeActive ? '#28a745' : '#0070f3',
+              color: '#fff',
+              fontWeight: 'bold'
+            }}
+          >
+            {isAddModeActive ? 'Click diagram canvas to drop' : 'Set placement pin'}
+          </button>
+
           <button onClick={() => addNode('input', 'Frontend Entry')} style={{ padding: '8px', cursor: 'pointer', borderRadius: '4px', border: '1px solid #28a745', background: '#e8f5e9', color: '#1b5e20', fontWeight: '500' }}>
             Add frontend node
           </button>
@@ -164,7 +227,9 @@ function FlowApp() {
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
           onConnect={onConnect}
+          onPaneClick={handlePaneClick}
           fitView
+          style={{ cursor: isAddModeActive ? 'crosshair' : 'grab'}}
         >
           <Background color="#cc9f" gap={10} size={1}/>
           <Controls />
