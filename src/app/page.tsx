@@ -1,5 +1,5 @@
 "use client";
-import { useState, useCallback} from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import {
   ReactFlow,
   addEdge,
@@ -31,6 +31,24 @@ function FlowApp() {
   const { getViewport, setViewport, toObject, screenToFlowPosition } = useReactFlow();
   const [selectedType, setSelectedType] = useState<'default' | 'input' | 'output'>('default');
   const [isAddModeActive, setIsAddModeActive] = useState(false);
+  const [diagrams, setDiagrams] = useState<any[]>([]);
+  const [activeDiagramId, setActiveDiagramId] = useState<string | null>(null);
+
+  const fetchGroupDiagrams = async () => {
+    try {
+      const response = await fetch('/api/diagrams');
+      if (response.ok) {
+        const data = await response.json();
+        setDiagrams(data);
+      }
+    } catch (err) {
+      console.error("Error loading diagrams:", err)
+    }
+  };
+
+  useEffect(() => {
+    fetchGroupDiagrams();
+  }, []);
 
   const handleSave = async () => {
     setIsSaving(true);
@@ -42,14 +60,18 @@ function FlowApp() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          id: activeDiagramId,
           name: diagramName,
-          userId: TEST_USER_ID,
           flowData: currentFlowData
         }),
       });
 
+      const result = await response.json();
+
       if (response.ok) {
-        alert('Saved');
+        alert(activeDiagramId ? 'Diagram updated' : 'New diagram created');
+        setActiveDiagramId(result.id);
+        fetchGroupDiagrams();
       } else {
         alert('Error');
       }
@@ -58,6 +80,31 @@ function FlowApp() {
       alert("Failed");
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleSelectDiagram = (id: string) => {
+    if (!id) {
+      setActiveDiagramId(null);
+      setDiagramName("New diagram");
+      setNodes([]);
+      setEdges([]);
+      return;
+    }
+
+    const selected = diagrams.find(d => d.id === id);
+    if (selected) {
+      setActiveDiagramId(selected.id);
+      setDiagramName(selected.name);
+
+      const flow = selected.diagramData;
+      if (flow) {
+        setNodes(flow.nodes || []);
+        setEdges(flow.edges || []);
+        if (flow.viewport) {
+          setViewport({ x: flow.viewport.clientX, y: flow.viewport.clientY, zoom: flow.viewport.zoom }, { duration: 400 })
+        }
+      }
     }
   };
  
@@ -107,75 +154,40 @@ function FlowApp() {
     setIsAddModeActive(false);
   }, [isAddModeActive, selectedType, nodes.length, screenToFlowPosition]);
 
-  /**
-   * Lisää kaavioon Node-elementti
-   */
-  const addNode = useCallback((type: 'default' | 'input' | 'output', label: string) => {
-    const newNode: Node = {
-      id: `node_${Date.now()}`,
-      type: type,
-      data: { label: `${label} ${nodes.length + 1}`},
-      position: { x: Math.random() * 250, y: Math.random() * 250}
-    };
-
-    setNodes((nodes) => nodes.concat(newNode));
-  }, [nodes, setNodes]);
-
-  /**
-   * Tallenna kaavio selaimen paikalliseen säilöön
-   */
-  const saveFlow = useCallback(async () => {
-    const flowData = {
-      nodes, edges, viewport: getViewport()
-    };
-    console.log("Save")
-    localStorage.setItem('saved-flow', JSON.stringify(flowData));
-    alert('Flow saved succesfully');
-  }, [nodes, edges, getViewport])
-
-  /**
-   * Lataa kaavio selaimen paikallisesta säilöstä
-   */
-  const loadFlow = useCallback(() => {
-    const saved = localStorage.getItem('saved-flow');
-    if (!saved) return;
-
-    try {
-      const flowData = JSON.parse(saved);
-
-      if (flowData.nodes) setNodes(flowData.nodes);
-      if (flowData.edges) setEdges(flowData.edges);
-    } catch (error) {
-      console.error("parse fail:", error);
-    }
-  }, [setNodes, setEdges, setViewport]);
 
   return (
     <div style={{ width: '100vw', height: '100vh', position:'relative' }}>
       <div style={{ position: 'absolute', top: 10, left: 10, zIndex: 10, display: 'flex', flexDirection: 'column', gap: '10px', background: '#fff', padding: '12px', borderRadius: '8px', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}>
-        <input 
-          type="text" 
-          value={diagramName} 
-          onChange={(e) => setDiagramName(e.target.value)} 
-          style={{ border: '1px solid #ccc', padding: '5px', borderRadius: '4px' }}
-        />
+        <div style={{ display: 'flex', flexDirection: 'column' }}>
+          <label style={{ fontSize: '11px', color: '#666', fontWeight: 'bold', marginBottom: '2px' }}>Open Team Diagram</label>
+          <select 
+            value={activeDiagramId || ''} 
+            onChange={(e) => handleSelectDiagram(e.target.value)}
+            style={{ padding: '6px', borderRadius: '4px', border: '1px solid #ccc', minWidth: '180px', color: '#000' }}
+          >
+            <option value="">Open new diagram</option>
+            {diagrams.map((d) => (
+              <option key={d.id} value={d.id}>{d.name}</option>
+            ))}
+          </select>
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column' }}>
+          <label style={{ fontSize: '11px', color: '#666', fontWeight: 'bold', marginBottom: '2px' }}>Diagram Name</label>
+          <input 
+            type="text" 
+            value={diagramName} 
+            onChange={(e) => setDiagramName(e.target.value)} 
+            style={{ border: '1px solid #ccc', padding: '5px', borderRadius: '4px' }}
+          />
+        </div>
+        
         <button 
           onClick={handleSave} 
           disabled={isSaving}
           style={{ background: '#0070f3', color: '#fff', border: 'none', padding: '5px 15px', borderRadius: '4px', cursor: 'pointer' }}
         >
           {isSaving ? 'Saving...' : 'Save Layout'}
-        </button>
-      </div>
-      
-      <div style={{ display: 'flex', gap: '8px' }}>
-        <button onClick={addNode} style={{ flex: 1, padding: '6px'}}> 
-          Add Node </button>
-        <button onClick={saveFlow} style={{ padding: '6px'}}>
-          Save
-        </button>
-        <button onClick={loadFlow} style={{ padding: '6px'}}>
-          Load
         </button>
       </div>
 
@@ -212,10 +224,6 @@ function FlowApp() {
             }}
           >
             {isAddModeActive ? 'Click diagram canvas to drop' : 'Set placement pin'}
-          </button>
-
-          <button onClick={() => addNode('input', 'Frontend Entry')} style={{ padding: '8px', cursor: 'pointer', borderRadius: '4px', border: '1px solid #28a745', background: '#e8f5e9', color: '#1b5e20', fontWeight: '500' }}>
-            Add frontend node
           </button>
         </div>
       </div>
