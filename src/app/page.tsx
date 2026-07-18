@@ -33,6 +33,7 @@ function FlowApp() {
   const [isAddModeActive, setIsAddModeActive] = useState(false);
   const [diagrams, setDiagrams] = useState<any[]>([]);
   const [activeDiagramId, setActiveDiagramId] = useState<string | null>(null);
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
 
   const fetchGroupDiagrams = async () => {
     try {
@@ -107,6 +108,25 @@ function FlowApp() {
       }
     }
   };
+
+  const handleLableChange = (newLabel: string) => {
+    if (!selectedNodeId) return;
+
+    setNodes((nodes) => 
+      nodes.map((node) => {
+        if (node.id === selectedNodeId) {
+          return {
+            ...node,
+            data: {
+              ...node.data,
+              label: newLabel,
+            },
+          };
+        }
+        return node;
+      })
+    );
+  };
  
   const onNodesChange: OnNodesChange = useCallback(
     (changes) => setNodes((nodesSnapshot) => applyNodeChanges(changes, nodesSnapshot)),
@@ -155,6 +175,8 @@ function FlowApp() {
   }, [isAddModeActive, selectedType, nodes.length, screenToFlowPosition]);
 
 
+  const selectedNode = nodes.find((n) => n.id === selectedNodeId);
+
   return (
     <div style={{ width: '100vw', height: '100vh', position:'relative' }}>
       <div style={{ position: 'absolute', top: 10, left: 10, zIndex: 10, display: 'flex', flexDirection: 'column', gap: '10px', background: '#fff', padding: '12px', borderRadius: '8px', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}>
@@ -191,41 +213,64 @@ function FlowApp() {
         </button>
       </div>
 
-      /* Diagram editor tools */
       <div style={{
-        position: 'absolute', top: 85, left: 15, zIndex: 10,
-        background: '#ffffff', width: '200px', padding: '14px',
+        position: 'absolute', top: 190, left: 15, zIndex: 10,
+        background: '#ffffff', width: '250px', padding: '14px',
         borderRadius: '8px', border: '1px solid #aea310'
       }}>
-        <h4 style={{ margin: '0 0 1px 0', color: '#333', fontSize: '14px', letterSpacing: '0,5px'}}>Editor</h4>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px'}}>
-          <div>
-            <label style={{ display: 'block', color: '#666', marginBottom: '4px'}}> Choose Node </label>
-            <select
-              value={selectedType}
-              onChange={(e) => setSelectedType(e.target.value as any)}
-              style={{ width: '100%', padding: '8px', border: '1px solid #ccc', background: '#799', cursor: 'pointer'}}
-            >
-              <option value='input'>Frontend Entry</option>
-              <option value='default'>API</option>
-              <option value='output'>Database</option>
-            </select>
-          </div>
+        <div>
+          <h4 style={{ margin: '0 0 1px 0', color: '#333', fontSize: '14px', letterSpacing: '0,5px'}}>Editor</h4>
+          
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px'}}>
+            <div>
+              <label style={{ display: 'block', color: '#666', marginBottom: '4px'}}> Choose Node </label>
+              <select
+                value={selectedType}
+                onChange={(e) => setSelectedType(e.target.value as any)}
+                style={{ width: '100%', padding: '8px', border: '1px solid #ccc', background: '#799', cursor: 'pointer'}}
+              >
+                <option value='input'>Frontend Entry</option>
+                <option value='default'>API</option>
+                <option value='output'>Database</option>
+              </select>
+            </div>
 
-          <button
-            onClick={() => setIsAddModeActive(!isAddModeActive)}
-            style={{
-              padding: '10px',
-              cursor: 'pointer',
-              borderRadius: '4px',
-              background: isAddModeActive ? '#28a745' : '#0070f3',
-              color: '#fff',
-              fontWeight: 'bold'
-            }}
-          >
-            {isAddModeActive ? 'Click diagram canvas to drop' : 'Set placement pin'}
-          </button>
+            <button
+              onClick={() => setIsAddModeActive(!isAddModeActive)}
+              style={{
+                padding: '10px',
+                cursor: 'pointer',
+                borderRadius: '4px',
+                background: isAddModeActive ? '#28a745' : '#0070f3',
+                color: '#fff',
+                fontWeight: 'bold'
+              }}
+            >
+              {isAddModeActive ? 'Click diagram canvas to drop' : 'Set placement pin'}
+            </button>
+          </div>
         </div>
+
+        {selectedNode ? (
+        <div style={{ borderTop: '1px solid #eee', paddingTop: '14px' }}>
+          <h4 style={{ margin: '0 0 10px 0', color: '#333', fontSize: '13px', fontWeight: '600' }}>ℹ️ Node Properties</h4>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <label style={{ fontSize: '11px', color: '#666' }}>Edit Label</label>
+            <input 
+              type="text"
+              value={selectedNode.data.label as string || ''}
+              onChange={(e) => handleLableChange(e.target.value)}
+              style={{ padding: '6px', borderRadius: '4px', border: '1px solid #0070f3', color: '#000', width: '100%', boxSizing: 'border-box' }}
+            />
+            <span style={{ fontSize: '10px', color: '#999' }}>ID: {selectedNode.id}</span>
+          </div>
+        </div>
+      ) : (
+        <div style={{ borderTop: '1px solid #eee', paddingTop: '14px', fontSize: '12px', color: '#999', textAlign: 'center' }}>
+          Select a node to edit its properties
+        </div>
+      )}
+
       </div>
 
       <div style={{ width: '100%', height: '100%', border: '2px solid #58f2' }}>
@@ -235,7 +280,12 @@ function FlowApp() {
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
           onConnect={onConnect}
-          onPaneClick={handlePaneClick}
+          
+          onNodeClick={(_, node) => setSelectedNodeId(node.id)}
+          onPaneClick={(e) => {
+            handlePaneClick(e);
+            setSelectedNodeId(null);
+          }}
           fitView
           style={{ cursor: isAddModeActive ? 'crosshair' : 'grab'}}
         >
@@ -243,7 +293,7 @@ function FlowApp() {
           <Controls />
         </ReactFlow>
       </div>
-    </div>
+    </div>        
   );
 }
 
