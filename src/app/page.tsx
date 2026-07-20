@@ -84,6 +84,35 @@ function FlowApp() {
     }
   };
 
+  const handleDelete = async () => {
+    if (!activeDiagramId) return;
+
+    const confirmDelete = confirm(`Do you want to permanently delete '${diagramName}'`);
+    if (!confirmDelete) return;
+
+    try {
+      const response = await fetch(`/api/diagrams?id=${activeDiagramId}`, {
+        method: 'DELETE'
+      });
+
+      const result = await response.json();
+
+      if (response.ok) {
+        alert('Diagram deleted');
+        setActiveDiagramId(null);
+        setDiagramName('New Diagram');
+        setNodes([]);
+        setEdges([]);
+        fetchGroupDiagrams();
+      } else {
+        alert(result.error || 'Failed deleting diagram');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Failed');
+    }
+  }
+
   const handleSelectDiagram = (id: string) => {
     if (!id) {
       setActiveDiagramId(null);
@@ -193,6 +222,28 @@ function FlowApp() {
             ))}
           </select>
         </div>
+
+        {activeDiagramId && (
+          <button
+            onClick={handleDelete}
+            style={{
+              background: 'red',
+              color: 'white',
+              border: 'none',
+              padding: '7px 12px',
+              borderRadius: '4px',
+              cursor: 'pointer',
+              fontWeight: 'bold',
+              fontSize: '14px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}
+            title="Delete this diagram permanently"
+          >
+            Delete
+          </button>
+        )}
 
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           <label style={{ fontSize: '11px', color: '#666', fontWeight: 'bold', marginBottom: '2px' }}>Diagram Name</label>

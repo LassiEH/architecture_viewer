@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "../../../lib/db";
 import { cookies } from "next/headers";
-import { describe } from "node:test";
 
 export async function GET() {
     try {
@@ -74,5 +73,37 @@ export async function POST(request: Request) {
     } catch (error) {
         console.error('Failed saving diagram:', error);
         return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+    }
+}
+
+export async function DELETE(request: Request) {
+    try {
+        const { searchParams } = new URL(request.url);
+        const id = searchParams.get('id');
+
+        if (!id) {
+            return NextResponse.json({ error: 'Missing diagram ID' }, { status: 400 });
+        }
+
+        const cookieStore = await cookies();
+        const authSession = cookieStore.get('auth_session')?.value;
+
+        if (!authSession) {
+            return NextResponse.json({ error: "Please log in." }, { status: 401 });
+        }
+
+        const { groupId } = JSON.parse(authSession);
+
+        await prisma.diagram.delete({
+            where: {
+                id,
+                groupId
+            }
+        })
+
+        return NextResponse.json({ message: 'Diagram deleted' }, { status: 200 });
+    } catch (error) {
+        console.error('Failed saving diagmram');
+        return NextResponse.json({ error: "Internal server Error" }, { status: 500 });
     }
 }
