@@ -206,79 +206,131 @@ function FlowApp() {
 
   const selectedNode = nodes.find((n) => n.id === selectedNodeId);
 
+  const [isTopBarOpen, setIsTopBarOpen] = useState(true);
+  const [isSidePanelOpen, setIsSidePanelOpen] = useState(true);
+
   return (
-    <div style={{ width: '100vw', height: '100vh', position:'relative' }}>
-      <div style={{ position: 'absolute', top: 10, left: 10, zIndex: 10, display: 'flex', flexDirection: 'column', gap: '10px', background: '#fff', padding: '12px', borderRadius: '8px', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}>
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <label style={{ fontSize: '11px', color: '#666', fontWeight: 'bold', marginBottom: '2px' }}>Open Team Diagram</label>
-          <select 
-            value={activeDiagramId || ''} 
-            onChange={(e) => handleSelectDiagram(e.target.value)}
-            style={{ padding: '6px', borderRadius: '4px', border: '1px solid #ccc', minWidth: '180px', color: '#000' }}
-          >
-            <option value="">Open new diagram</option>
-            {diagrams.map((d) => (
-              <option key={d.id} value={d.id}>{d.name}</option>
-            ))}
-          </select>
+    <div style={{ width: '100vw', height: '100vh', position: 'relative', overflow: 'hidden', fontFamily: 'sans-serif' }}>
+      
+      <div style={{
+        position: 'absolute',
+        top: 10,
+        left: 10,
+        right: 10,
+        zIndex: 10,
+        background: '#fff',
+        padding: '10px 16px',
+        borderRadius: '8px',
+        boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+        transform: isTopBarOpen ? 'translateY(0)' : 'translateY(-70px)',
+        opacity: isTopBarOpen ? 1 : 0,
+        pointerEvents: isTopBarOpen ? 'auto' : 'none'
+      }}>
+
+        <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <label style={{ fontSize: '11px', color: '#666', fontWeight: 'bold', marginBottom: '2px' }}>Open Team Diagram</label>
+            <select 
+              value={activeDiagramId || ''} 
+              onChange={(e) => handleSelectDiagram(e.target.value)}
+              style={{ padding: '6px', borderRadius: '4px', border: '1px solid #ccc', minWidth: '180px', color: '#000' }}
+            >
+              <option value="">Open new diagram</option>
+              {diagrams.map((d) => (
+                <option key={d.id} value={d.id}>{d.name}</option>
+              ))}
+            </select>
+          </div>
+
+          {activeDiagramId && (
+            <button
+              onClick={handleDelete}
+              style={{
+                background: '#dc3545',
+                color: 'white',
+                border: 'none',
+                padding: '8px 14px',
+                borderRadius: '4px',
+                cursor: 'pointer',
+                fontWeight: 'bold',
+                fontSize: '13px',
+                alignSelf: 'flex-end'
+              }}
+            >
+              Delete
+            </button>
+          )}
         </div>
 
-        {activeDiagramId && (
-          <button
-            onClick={handleDelete}
-            style={{
-              background: 'red',
-              color: 'white',
-              border: 'none',
-              padding: '7px 12px',
-              borderRadius: '4px',
-              cursor: 'pointer',
-              fontWeight: 'bold',
-              fontSize: '14px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center'
-            }}
-            title="Delete this diagram permanently"
+        <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <label style={{ fontSize: '11px', color: '#666', fontWeight: 'bold', marginBottom: '2px' }}>Diagram Name</label>
+            <input 
+              type="text" 
+              value={diagramName} 
+              onChange={(e) => setDiagramName(e.target.value)} 
+              style={{ border: '1px solid #ccc', padding: '6px 10px', borderRadius: '4px', color: '#000', fontWeight: 'bold' }}
+            />
+          </div>
+          
+          <button 
+            onClick={handleSave} 
+            disabled={isSaving}
+            style={{ background: '#0070f3', color: '#fff', border: 'none', padding: '10px 18px', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold', alignSelf: 'flex-end' }}
           >
-            Delete
+            {isSaving ? 'Saving...' : 'Save diagram'}
           </button>
-        )}
-
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <label style={{ fontSize: '11px', color: '#666', fontWeight: 'bold', marginBottom: '2px' }}>Diagram Name</label>
-          <input 
-            type="text" 
-            value={diagramName} 
-            onChange={(e) => setDiagramName(e.target.value)} 
-            style={{ border: '1px solid #ccc', padding: '5px', borderRadius: '4px' }}
-          />
         </div>
-        
-        <button 
-          onClick={handleSave} 
-          disabled={isSaving}
-          style={{ background: '#0070f3', color: '#fff', border: 'none', padding: '5px 15px', borderRadius: '4px', cursor: 'pointer' }}
-        >
-          {isSaving ? 'Saving...' : 'Save Layout'}
-        </button>
       </div>
 
+      <button
+        onClick={() => setIsTopBarOpen(!isTopBarOpen)}
+        style={{
+          position: 'absolute', top: isTopBarOpen ? 72 : 10, left: '50%', transform: 'translateX(-50%)', zIndex: 11,
+          background: '#fff', border: '1px solid #ddd', borderTop: 'none', padding: '4px 12px', borderRadius: '0 0 6px 6px',
+          cursor: 'pointer', fontSize: '12px', boxShadow: '0 2px 5px rgba(0,0,0,0.05)', color: '#555'
+        }}
+      >
+        {isTopBarOpen ? 'Hide' : 'Show diagrams'}
+      </button>
+
+
       <div style={{
-        position: 'absolute', top: 190, left: 15, zIndex: 10,
-        background: '#ffffff', width: '250px', padding: '14px',
-        borderRadius: '8px', border: '1px solid #aea310'
+        position: 'absolute',
+        top: isTopBarOpen ? 85 : 45,
+        left: 10,
+        zIndex: 10,
+        background: '#ffffff',
+        width: '260px',
+        padding: '16px',
+        borderRadius: '8px',
+        border: '1px solid #aea310',
+        boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '16px',
+        maxHeight: 'calc(100vh - 120px)',
+        overflowY: 'auto',
+        transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+        transform: isSidePanelOpen ? 'translateX(0)' : 'translateX(-300px)',
+        opacity: isSidePanelOpen ? 1 : 0,
+        pointerEvents: isSidePanelOpen ? 'auto' : 'none'
       }}>
+
         <div>
-          <h4 style={{ margin: '0 0 1px 0', color: '#333', fontSize: '14px', letterSpacing: '0,5px'}}>Editor</h4>
+          <h4 style={{ margin: '0 0 10px 0', color: '#333', fontSize: '14px', letterSpacing: '0.5px', borderBottom: '1px solid #eee', paddingBottom: '6px' }}>Editor</h4>
           
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px'}}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px'}}>
             <div>
-              <label style={{ display: 'block', color: '#666', marginBottom: '4px'}}> Choose Node </label>
+              <label style={{ display: 'block', color: '#666', marginBottom: '4px', fontSize: '12px'}}> Choose Node </label>
               <select
                 value={selectedType}
                 onChange={(e) => setSelectedType(e.target.value as any)}
-                style={{ width: '100%', padding: '8px', border: '1px solid #ccc', background: '#799', cursor: 'pointer'}}
+                style={{ width: '100%', padding: '8px', border: '1px solid #ccc', borderRadius: '4px', background: '#fff', color: '#000', cursor: 'pointer'}}
               >
                 <option value='input'>Frontend Entry</option>
                 <option value='default'>API</option>
@@ -289,49 +341,62 @@ function FlowApp() {
             <button
               onClick={() => setIsAddModeActive(!isAddModeActive)}
               style={{
+                width: '100%',
                 padding: '10px',
                 cursor: 'pointer',
                 borderRadius: '4px',
+                border: 'none',
                 background: isAddModeActive ? '#28a745' : '#0070f3',
                 color: '#fff',
-                fontWeight: 'bold'
+                fontWeight: 'bold',
+                fontSize: '13px'
               }}
             >
-              {isAddModeActive ? 'Click diagram canvas to drop' : 'Set placement pin'}
+              {isAddModeActive ? ' Click canvas to drop' : 'Set placement pin'}
             </button>
           </div>
         </div>
 
         {selectedNode ? (
-        <div style={{ borderTop: '1px solid #eee', paddingTop: '14px' }}>
-          <h4 style={{ margin: '0 0 10px 0', color: '#333', fontSize: '13px', fontWeight: '600' }}>ℹ️ Node Properties</h4>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <label style={{ fontSize: '11px', color: '#666' }}>Edit Label</label>
-            <input 
-              type="text"
-              value={selectedNode.data.label as string || ''}
-              onChange={(e) => handleLableChange(e.target.value)}
-              style={{ padding: '6px', borderRadius: '4px', border: '1px solid #0070f3', color: '#000', width: '100%', boxSizing: 'border-box' }}
-            />
-            <span style={{ fontSize: '10px', color: '#999' }}>ID: {selectedNode.id}</span>
+          <div style={{ borderTop: '2px dashed #eee', paddingTop: '14px' }}>
+            <h4 style={{ margin: '0 0 10px 0', color: '#333', fontSize: '13px', fontWeight: '600' }}>ℹ️ Node Properties</h4>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <label style={{ fontSize: '11px', color: '#666' }}>Edit Label</label>
+              <input 
+                type="text"
+                value={selectedNode.data.label as string || ''}
+                onChange={(e) => handleLableChange(e.target.value)}
+                style={{ padding: '8px', borderRadius: '4px', border: '1px solid #0070f3', color: '#000', width: '100%', boxSizing: 'border-box' }}
+              />
+              <span style={{ fontSize: '10px', color: '#999' }}>ID: {selectedNode.id}</span>
+            </div>
           </div>
-        </div>
-      ) : (
-        <div style={{ borderTop: '1px solid #eee', paddingTop: '14px', fontSize: '12px', color: '#999', textAlign: 'center' }}>
-          Select a node to edit its properties
-        </div>
-      )}
-
+        ) : (
+          <div style={{ borderTop: '2px dashed #eee', paddingTop: '14px', fontSize: '12px', color: '#999', textAlign: 'center', fontStyle: 'italic' }}>
+            Select a node to edit its properties
+          </div>
+        )}
       </div>
 
-      <div style={{ width: '100%', height: '100%', border: '2px solid #58f2' }}>
+      <button
+        onClick={() => setIsSidePanelOpen(!isSidePanelOpen)}
+        style={{
+          position: 'absolute', top: isTopBarOpen ? 85 : 45, left: isSidePanelOpen ? 290 : 10, zIndex: 11,
+          background: '#fff', border: '1px solid #ddd', padding: '10px 6px', borderRadius: '4px',
+          cursor: 'pointer', fontSize: '11px', boxShadow: '0 2px 5px rgba(0,0,0,0.05)', transition: 'left 0.3s'
+        }}
+      >
+        {isSidePanelOpen ? '-' : '+'}
+      </button>
+
+
+      <div style={{ width: '100%', height: '100%' }}>
         <ReactFlow
           nodes={nodes}
           edges={edges}
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
           onConnect={onConnect}
-          
           onNodeClick={(_, node) => setSelectedNodeId(node.id)}
           onPaneClick={(e) => {
             handlePaneClick(e);
