@@ -27,6 +27,7 @@ function FlowApp() {
   const [nodes, setNodes] = useState<Node[]>(initialNodes);
   const [edges, setEdges] = useState<Edge[]>(initialEdges);
   const [diagramName, setDiagramName] = useState("Architecture diagram")
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const { getViewport, setViewport, toObject, screenToFlowPosition } = useReactFlow();
   const [selectedType, setSelectedType] = useState<'default' | 'input' | 'output'>('default');
@@ -156,6 +157,20 @@ function FlowApp() {
       })
     );
   };
+
+  const handleLogout = async () => {
+    try {
+      const res = await fetch('/api/auth/logout', { method: 'POST' });
+      if (res.ok) {
+        window.location.href = '/login';
+      } else {
+        alert('Failed logout')
+      }
+    } catch (err) {
+      console.error('Error:', err);
+      alert('An error happened');
+    }
+  };
  
   const onNodesChange: OnNodesChange = useCallback(
     (changes) => setNodes((nodesSnapshot) => applyNodeChanges(changes, nodesSnapshot)),
@@ -284,6 +299,53 @@ function FlowApp() {
           >
             {isSaving ? 'Saving...' : 'Save diagram'}
           </button>
+
+          <div style={{ margin: '0 4px', alignSelf: 'center' }} />
+
+          <div style={{ position: 'relative', alignSelf: 'flex-end'}}>
+            <button
+              onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
+              style={{
+                width: '36px', height: '36px', borderRadius: '50%',
+                background: '#0070f3', color: 'white', border: 'none',
+                cursor: 'pointer'
+              }}
+              title='User account'
+            >
+              User
+            </button>
+
+            {isUserMenuOpen && (
+              <div
+                style={{ 
+                  position: 'absolute', top: '44px', right: 0,
+                  background: 'white', borderRadius: '8px', border: '1px solid white',
+                  padding: '8px', minWidth: '16px'
+                }}
+              >
+                <div style={{ 
+                  padding: '8px 16px', fontSize: '12px', borderBottom: '1px solid white' 
+                  }}>
+                  Logged in
+                </div>
+                
+                <button
+                  onClick={handleLogout}
+                  style={{
+                    width: '100%', padding: '10px 16px', border: 'none',
+                    background: 'transparent', color: 'red', textAlign: 'left',
+                    cursor: 'pointer', fontSize: '13px', fontWeight: '600', 
+                    display: 'flex'
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.background = 'white')}
+                  onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+                >
+                  Log out
+                </button>
+              </div>
+            )}
+          </div>
+
         </div>
       </div>
 
